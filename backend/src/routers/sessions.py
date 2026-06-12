@@ -21,8 +21,11 @@ _graph = None
 def get_graph():
     global _graph
     if _graph is None:
+        import psycopg
         from langgraph.checkpoint.postgres import PostgresSaver
-        checkpointer = PostgresSaver.from_conn_string(settings.graph_checkpointer_conn_string)
+
+        conn = psycopg.connect(settings.graph_checkpointer_conn_string)
+        checkpointer = PostgresSaver(conn=conn)
         checkpointer.setup()
         _graph = build_graph(checkpointer=checkpointer)
     return _graph
