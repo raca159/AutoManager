@@ -19,23 +19,23 @@ router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 _graph = None
 
 
-def get_graph():
+async def get_graph():
     global _graph
     if _graph is None:
         import psycopg
-        from langgraph.checkpoint.postgres import PostgresSaver
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-        conn = psycopg.connect(settings.graph_checkpointer_conn_string)
-        conn.autocommit = True
-        checkpointer = PostgresSaver(conn=conn)
-        checkpointer.setup()
+        conn = await psycopg.AsyncConnection.connect(settings.graph_checkpointer_conn_string)
+        await conn.set_autocommit(True)
+        checkpointer = AsyncPostgresSaver(conn=conn)
+        await checkpointer.setup()
         _graph = build_graph(checkpointer=checkpointer)
     return _graph
 
 
 async def _run_agent(session_id: int, project_id: int, input_doc: str, thread_id: str):
     async with async_session_factory() as db:
-        graph = get_graph()
+        graph = await get_graph()
         knowledge_context = ""
         try:
             similar = await search_similar_knowledge(db, input_doc)
@@ -93,7 +93,7 @@ async def get_session_state(session_id: int, db: AsyncSession = Depends(get_db))
     session_obj = await get_session(db, session_id)
     if not session_obj:
         raise HTTPException(status_code=404, detail="Session not found")
-    graph = get_graph()
+    graph = await get_graph()
     config = {"configurable": {"thread_id": str(session_obj.thread_id)}}
     snapshot = graph.get_state(config)
     tasks = await get_tasks_by_session(db, session_id)
@@ -109,7 +109,7 @@ async def resume_session(session_id: int, payload: ResumePayload, db: AsyncSessi
     session_obj = await get_session(db, session_id)
     if not session_obj:
         raise HTTPException(status_code=404, detail="Session not found")
-    graph = get_graph()
+    graph = await get_graph()
     config = {"configurable": {"thread_id": str(session_obj.thread_id)}}
     resume_data = {"action": payload.action, "task_id": payload.task_id, "message": payload.message}
     if payload.action in ("approve_all", "reject_all"):
