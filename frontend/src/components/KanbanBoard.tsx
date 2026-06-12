@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
@@ -114,19 +114,22 @@ export default function KanbanBoard() {
       </Dialog>
 
       <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) { setSelectedProject(null); setExpandedTasks(new Set()) } }}>
-        <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
+        <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
             <div className="flex items-center justify-between">
-              <DialogTitle>{selectedProjectData?.name}</DialogTitle>
-              <Badge variant={isReview ? 'default' : 'outline'}>
-                {selectedProjectData?.status}
-              </Badge>
+              <DialogTitle className="text-xl">{selectedProjectData?.name}</DialogTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{selectedProjectData?.task_count || 0} tasks</span>
+                <Badge variant={isReview ? 'default' : 'outline'}>
+                  {selectedProjectData?.status}
+                </Badge>
+              </div>
             </div>
           </DialogHeader>
 
           <ScrollArea className="flex-1 px-6">
             <div className="space-y-4 pb-4">
-              <div className="text-sm text-muted-foreground border rounded-lg p-3 bg-muted/30">
+              <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
                 {selectedProjectData?.description}
               </div>
 
@@ -138,20 +141,21 @@ export default function KanbanBoard() {
                       <div key={t.id}>
                         <button
                           onClick={() => toggleTask(t.id)}
-                          className="w-full flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer"
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <span className="shrink-0">
                             {expandedTasks.has(t.id) ? (
-                              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
                             ) : (
-                              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
                             )}
-                            <span className="font-medium text-sm truncate">{t.subject}</span>
-                          </div>
-                          <Badge variant="secondary" className="shrink-0 ml-2">{t.estimated_days}d</Badge>
+                          </span>
+                          <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
+                          <span className="text-xs text-muted-foreground shrink-0">Est.</span>
+                          <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
                         </button>
                         {expandedTasks.has(t.id) && t.description && (
-                          <div className="px-4 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20">
+                          <div className="px-10 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20 leading-relaxed">
                             {t.description}
                           </div>
                         )}
@@ -243,6 +247,10 @@ export default function KanbanBoard() {
 }
 
 function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
+  const chatRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight
+  }, [messages])
   const { data: messages } = useChatMessages(projectId)
   const sendMessage = useSendMessage(projectId)
   const resumeMutation = useResumeProject(projectId)

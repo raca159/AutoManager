@@ -75,15 +75,9 @@ class ChatMessageRead(BaseModel):
     project_id: int
     sender: str
     content: str
-    metadata: dict = {}
+    metadata: dict = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     model_config = {"from_attributes": True}
-
-    @classmethod
-    def from_orm(cls, obj):
-        d = {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
-        d["metadata"] = obj.metadata_
-        return cls(**d)
 
 
 class ResumePayload(BaseModel):
