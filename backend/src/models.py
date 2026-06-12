@@ -16,17 +16,10 @@ class Base(DeclarativeBase):
 
 
 class ProjectStatus(str, PyEnum):
-    active = "active"
+    todo = "todo"
+    working = "working"
+    review = "review"
     completed = "completed"
-    on_hold = "on_hold"
-
-
-class SessionStatus(str, PyEnum):
-    pending = "pending"
-    processing = "processing"
-    reviewing = "reviewing"
-    completed = "completed"
-    failed = "failed"
 
 
 class TaskStatus(str, PyEnum):
@@ -53,56 +46,29 @@ class Project(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    identifier: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[ProjectStatus] = mapped_column(
         Enum(ProjectStatus, name="project_status", create_type=False),
         nullable=False,
-        default=ProjectStatus.active,
+        default=ProjectStatus.todo,
     )
+    approved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    thread_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, unique=True)
     settings: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    sessions = relationship("Session", back_populates="project", cascade="all, delete-orphan")
     tasks = relationship("Task", back_populates="project", cascade="all, delete-orphan")
+    chat_messages = relationship("ChatMessage", back_populates="project", cascade="all, delete-orphan")
     non_working_days = relationship("NonWorkingDay", back_populates="project", cascade="all, delete-orphan")
-
-
-class Session(Base):
-    __tablename__ = "sessions"
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    project_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
-    status: Mapped[SessionStatus] = mapped_column(
-        Enum(SessionStatus, name="session_status", create_type=False),
-        nullable=False,
-        default=SessionStatus.pending,
-    )
-    input_document_text: Mapped[str] = mapped_column(Text, nullable=False)
-    thread_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, unique=True, default=uuid.uuid4)
-    metadata_: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-
-    project = relationship("Project", back_populates="sessions")
-    tasks = relationship("Task", back_populates="session", cascade="all, delete-orphan")
-    chat_messages = relationship("ChatMessage", back_populates="session", cascade="all, delete-orphan")
-    knowledge_base_entries = relationship("KnowledgeBaseEntry", back_populates="session", cascade="all, delete-orphan")
-
-    __table_args__ = (
-        Index("idx_sessions_project", "project_id"),
-        Index("idx_sessions_thread", "thread_id"),
-    )
+    knowledge_base_entries = relationship("KnowledgeBaseEntry", back_populates="project", cascade="all, delete-orphan")
 
 
 class Task(Base):
     __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    session_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
     project_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
-    parent_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tasks.id", ondelete="CASCADE"), nullable=True)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     estimated_days: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -118,10 +84,7 @@ class Task(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    session = relationship("Session", back_populates="tasks")
     project = relationship("Project", back_populates="tasks")
-    parent = relationship("Task", remote_side=[id], back_populates="children")
-    children = relationship("Task", back_populates="parent", cascade="all, delete-orphan")
     predecessors = relationship(
         "TaskDependency",
         foreign_keys="TaskDependency.successor_id",
@@ -134,14 +97,10 @@ class Task(Base):
         back_populates="predecessor",
         cascade="all, delete-orphan",
     )
-    chat_messages = relationship("ChatMessage", back_populates="task", cascade="all, delete-orphan")
 
     __table_args__ = (
-        Index("idx_tasks_session", "session_id"),
         Index("idx_tasks_project", "project_id"),
-        Index("idx_tasks_parent", "parent_id"),
         Index("idx_tasks_status", "status"),
-        Index("idx_tasks_approved", "approved"),
     )
 
 
@@ -172,8 +131,7 @@ class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    session_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
-    task_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
+    project_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     sender: Mapped[MessageSender] = mapped_column(
         Enum(MessageSender, name="message_sender", create_type=False),
         nullable=False,
@@ -182,11 +140,10 @@ class ChatMessage(Base):
     metadata_: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    session = relationship("Session", back_populates="chat_messages")
-    task = relationship("Task", back_populates="chat_messages")
+    project = relationship("Project", back_populates="chat_messages")
 
     __table_args__ = (
-        Index("idx_chat_session", "session_id"),
+        Index("idx_chat_project", "project_id"),
     )
 
 
@@ -194,7 +151,7 @@ class KnowledgeBaseEntry(Base):
     __tablename__ = "knowledge_base"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    session_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False)
+    project_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     input_text: Mapped[str] = mapped_column(Text, nullable=False)
     tasks_markdown: Mapped[str] = mapped_column(Text, nullable=False)
     estimates_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
@@ -202,7 +159,7 @@ class KnowledgeBaseEntry(Base):
     metadata_: Mapped[dict] = mapped_column("metadata", JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    session = relationship("Session", back_populates="knowledge_base_entries")
+    project = relationship("Project", back_populates="knowledge_base_entries")
 
     __table_args__ = (
         Index("idx_kb_similarity", "embedding", postgresql_using="ivfflat", postgresql_ops={"embedding": "vector_cosine_ops"}),

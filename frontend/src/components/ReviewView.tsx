@@ -5,23 +5,23 @@ import { Input } from './ui/input'
 import { Card } from './ui/card'
 import { Separator } from './ui/separator'
 import { ScrollArea } from './ui/scroll-area'
-import { useSessionState, useResumeSession } from '../hooks/useSessions'
-import { useSessionTasks } from '../hooks/useTasks'
+import { useProject, useProjectState, useResumeProject } from '../hooks/useProjects'
+import { useProjectTasks } from '../hooks/useTasks'
 import { useChatMessages, useSendMessage } from '../hooks/useChat'
 import PageHeader from './PageHeader'
-import TaskCard from './TaskCard'
 import EmptyState from './EmptyState'
 import { MessageSquare } from 'lucide-react'
 
 export default function ReviewView() {
   const { id } = useParams<{ id: string }>()
-  const sessionId = Number(id)
+  const projectId = Number(id)
   const navigate = useNavigate()
-  const { data: sessionState } = useSessionState(sessionId)
-  const { data: tasks } = useSessionTasks(sessionId)
-  const { data: messages } = useChatMessages(sessionId)
-  const resumeMutation = useResumeSession(sessionId)
-  const sendMessage = useSendMessage(sessionId)
+  const { data: project } = useProject(projectId)
+  const { data: projectState } = useProjectState(projectId)
+  const { data: tasks } = useProjectTasks(projectId)
+  const { data: messages } = useChatMessages(projectId)
+  const resumeMutation = useResumeProject(projectId)
+  const sendMessage = useSendMessage(projectId)
   const [input, setInput] = useState('')
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -33,20 +33,20 @@ export default function ReviewView() {
 
   const handleAction = (action: 'approve_all' | 'reject_all') => {
     resumeMutation.mutate({ action }, {
-      onSuccess: () => navigate(`/sessions/${sessionId}/kanban`),
+      onSuccess: () => navigate('/kanban'),
     })
   }
 
-  if (!sessionState?.interrupted) {
+  if (!projectState?.interrupted) {
     return (
       <div className="space-y-6">
         <PageHeader title="Review" />
         <EmptyState
           icon={MessageSquare}
           title="No review pending"
-          description="The agent may still be processing."
+          description="The agent may still be processing or the project was already resolved."
           action={
-            <Button variant="outline" onClick={() => navigate(`/sessions/${sessionId}/kanban`)}>
+            <Button variant="outline" onClick={() => navigate('/kanban')}>
               Back to Kanban
             </Button>
           }
@@ -57,7 +57,7 @@ export default function ReviewView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Review Tasks" />
+      <PageHeader title={`Review: ${project?.name || 'Project'}`} />
 
       <div className="flex gap-4 h-[calc(100vh-180px)]">
         <ScrollArea className="w-72 shrink-0 border rounded-lg bg-card p-3">
@@ -66,7 +66,10 @@ export default function ReviewView() {
           </h3>
           <div className="space-y-2">
             {tasks?.map((task) => (
-              <TaskCard key={task.id} task={task} compact />
+              <Card key={task.id} className="p-2">
+                <p className="text-sm font-medium">{task.subject}</p>
+                <p className="text-xs text-muted-foreground">{task.estimated_days} day{task.estimated_days !== 1 ? 's' : ''}</p>
+              </Card>
             ))}
           </div>
         </ScrollArea>
@@ -116,7 +119,7 @@ export default function ReviewView() {
               disabled={resumeMutation.isPending}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
-              Approve All
+              Approve
             </Button>
             <Button
               onClick={() => handleAction('reject_all')}
@@ -124,7 +127,7 @@ export default function ReviewView() {
               variant="destructive"
               className="flex-1"
             >
-              Reject All
+              Reject
             </Button>
           </div>
         </Card>

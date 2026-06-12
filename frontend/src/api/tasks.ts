@@ -1,7 +1,10 @@
 import { api } from './client';
-import type { Task, GanttResponse } from '../types';
+import type { Task } from '../types';
 
 export const tasksApi = {
-  listBySession: (sessionId: number) => api.get<Task[]>(`/api/tasks/session/${sessionId}`),
-  listGantt: (projectId: number) => api.get<GanttResponse>(`/api/tasks/project/${projectId}/gantt`),
+  listByProject: (projectId: number) => api.get<Task[]>(`/api/tasks/project/${projectId}`),
+  listGantt: (projectId?: number) => {
+    const params = projectId ? `?project_id=${projectId}` : '';
+    return api.get<any[]>(`/api/tasks/gantt${params}`);
+  },
 };

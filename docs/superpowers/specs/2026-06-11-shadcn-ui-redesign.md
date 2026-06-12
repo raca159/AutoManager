@@ -139,8 +139,8 @@ PageHeader title="Review Tasks"
         Button → Send (with Send icon)
       Separator
       div.flex gap-2 p-3
-        Button variant="default" className="flex-1 bg-green-600" → "Approve All"
-        Button variant="destructive" className="flex-1" → "Reject All"
+        Button variant="default" className="flex-1 bg-green-600" → "Approve"
+        Button variant="destructive" className="flex-1" → "Reject"
 ```
 
 ## Migration Strategy
