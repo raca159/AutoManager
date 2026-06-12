@@ -6,7 +6,6 @@ import { Card, CardContent } from './ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
-import { Separator } from './ui/separator'
 import { ScrollArea } from './ui/scroll-area'
 import { useQueryClient } from '@tanstack/react-query'
 import { useProjects, useCreateProject, useUpdateProjectStatus, useResumeProject } from '../hooks/useProjects'
@@ -114,11 +113,11 @@ export default function KanbanBoard() {
       </Dialog>
 
       <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) { setSelectedProject(null); setExpandedTasks(new Set()) } }}>
-        <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
+        <DialogContent className="!max-w-[90vw] h-[85vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-6 pt-5 pb-0 shrink-0">
             <div className="flex items-center justify-between">
-              <DialogTitle className="text-xl">{selectedProjectData?.name}</DialogTitle>
-              <div className="flex items-center gap-2">
+              <DialogTitle className="text-lg">{selectedProjectData?.name}</DialogTitle>
+              <div className="flex items-center gap-3">
                 <span className="text-sm text-muted-foreground">{selectedProjectData?.task_count || 0} tasks</span>
                 <Badge variant={isReview ? 'default' : 'outline'}>
                   {selectedProjectData?.status}
@@ -127,55 +126,53 @@ export default function KanbanBoard() {
             </div>
           </DialogHeader>
 
-          <ScrollArea className="flex-1 px-6">
-            <div className="space-y-4 pb-4">
-              <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
-                {selectedProjectData?.description}
-              </div>
-
-              {projectTasks && projectTasks.length > 0 && (
-                <div>
-                  <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
-                  <div className="space-y-1">
-                    {projectTasks.map((t) => (
-                      <div key={t.id}>
-                        <button
-                          onClick={() => toggleTask(t.id)}
-                          className="w-full flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer"
-                        >
-                          <span className="shrink-0">
-                            {expandedTasks.has(t.id) ? (
-                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                            )}
-                          </span>
-                          <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
-                          <span className="text-xs text-muted-foreground shrink-0">Est.</span>
-                          <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
-                        </button>
-                        {expandedTasks.has(t.id) && t.description && (
-                          <div className="px-10 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20 leading-relaxed">
-                            {t.description}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {selectedProjectData?.status === 'completed' && (
-                <div className="flex items-center justify-center gap-2 py-2">
-                  {selectedProjectData.approved ? (
-                    <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
-                  ) : (
-                    <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
-                  )}
-                </div>
-              )}
+          <div className="flex-1 overflow-y-auto px-6 pt-3 pb-4 space-y-4">
+            <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
+              {selectedProjectData?.description}
             </div>
-          </ScrollArea>
+
+            {projectTasks && projectTasks.length > 0 && (
+              <div>
+                <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
+                <div className="space-y-1">
+                  {projectTasks.map((t) => (
+                    <div key={t.id}>
+                      <button
+                        onClick={() => toggleTask(t.id)}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer transition-colors"
+                      >
+                        <span className="shrink-0">
+                          {expandedTasks.has(t.id) ? (
+                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </span>
+                        <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
+                        <span className="text-xs text-muted-foreground shrink-0">Est.</span>
+                        <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
+                      </button>
+                      {expandedTasks.has(t.id) && t.description && (
+                        <div className="px-11 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20 leading-relaxed">
+                          {t.description}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedProjectData?.status === 'completed' && (
+              <div className="flex items-center justify-center gap-2 py-2">
+                {selectedProjectData.approved ? (
+                  <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
+                ) : (
+                  <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
+                )}
+              </div>
+            )}
+          </div>
 
           {isReview && <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} />}
         </DialogContent>
