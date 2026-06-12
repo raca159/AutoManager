@@ -6,7 +6,6 @@ import { Card, CardContent } from './ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
-import { ScrollArea } from './ui/scroll-area'
 import { useQueryClient } from '@tanstack/react-query'
 import { useProjects, useCreateProject, useUpdateProjectStatus, useResumeProject } from '../hooks/useProjects'
 import { useProjectTasks } from '../hooks/useTasks'
@@ -190,9 +189,9 @@ export default function KanbanBoard() {
             {/* Right: chat panel (collapsible) */}
             {isReview && (
               <>
-                <div className="w-px bg-border shrink-0" />
+                 <div className="w-px bg-border shrink-0" />
                 {showChat ? (
-                  <div className="min-w-[360px] max-w-[50%] w-[420px] flex flex-col border-l h-full">
+                  <div className="min-w-[360px] max-w-[50%] w-[420px] flex flex-col border-l min-h-0">
                     <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} onCollapse={() => setShowChat(false)} />
                   </div>
                 ) : (
@@ -292,7 +291,7 @@ function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; on
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages?.length])
 
   const refetchTasks = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks', 'project', projectId] })
@@ -318,7 +317,7 @@ function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; on
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col min-h-0">
       <div className="px-3 py-2 text-xs font-semibold text-muted-foreground border-b shrink-0 flex items-center justify-between">
         <span>Review Chat</span>
         {onCollapse && (
@@ -327,11 +326,11 @@ function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; on
           </button>
         )}
       </div>
-      <ScrollArea className="flex-1 px-3 py-2">
+      <div className="flex-1 overflow-y-auto px-3 py-2 min-h-0">
         <div className="space-y-3">
           {messages?.map((msg) => (
             <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[90%] rounded-lg px-3 py-2 text-sm leading-relaxed chat-message [overflow-wrap:break-word] [word-break:break-word] ${
+              <div className={`max-w-[85%] min-w-0 rounded-lg px-3 py-2 text-sm leading-relaxed chat-message break-words overflow-hidden ${
                 msg.sender === 'agent'
                   ? 'bg-muted text-foreground'
                   : 'bg-primary text-primary-foreground'
@@ -348,7 +347,7 @@ function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; on
             <p className="text-xs text-center text-muted-foreground py-8">Chat with the agent then approve or reject below.</p>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       <form onSubmit={handleSend} className="flex gap-2 px-3 py-2 border-t shrink-0">
         <Input
