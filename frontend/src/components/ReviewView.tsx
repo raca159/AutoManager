@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Card } from './ui/card'
+import { Separator } from './ui/separator'
+import { ScrollArea } from './ui/scroll-area'
 import { useSessionState, useResumeSession } from '../hooks/useSessions'
 import { useSessionTasks } from '../hooks/useTasks'
 import { useChatMessages, useSendMessage } from '../hooks/useChat'
+import PageHeader from './PageHeader'
+import TaskCard from './TaskCard'
+import EmptyState from './EmptyState'
+import { MessageSquare } from 'lucide-react'
 
 export default function ReviewView() {
   const { id } = useParams<{ id: string }>()
@@ -30,97 +39,95 @@ export default function ReviewView() {
 
   if (!sessionState?.interrupted) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-3xl font-bold text-gray-900">Review</h1>
-        <p className="text-gray-500">No review pending. The agent may still be processing.</p>
-        <button
-          onClick={() => navigate(`/sessions/${sessionId}/kanban`)}
-          className="border rounded-md px-4 py-2 text-sm hover:bg-gray-50"
-        >
-          Back to Kanban
-        </button>
+      <div className="space-y-6">
+        <PageHeader title="Review" />
+        <EmptyState
+          icon={MessageSquare}
+          title="No review pending"
+          description="The agent may still be processing."
+          action={
+            <Button variant="outline" onClick={() => navigate(`/sessions/${sessionId}/kanban`)}>
+              Back to Kanban
+            </Button>
+          }
+        />
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-bold text-gray-900">Review Tasks</h1>
+    <div className="space-y-6">
+      <PageHeader title="Review Tasks" />
 
       <div className="flex gap-4 h-[calc(100vh-180px)]">
-        <div className="w-72 shrink-0 border rounded-lg bg-white overflow-y-auto p-3">
-          <h3 className="font-semibold text-sm text-gray-700 mb-3">
+        <ScrollArea className="w-72 shrink-0 border rounded-lg bg-card p-3">
+          <h3 className="font-semibold text-sm mb-3">
             Tasks ({tasks?.length || 0})
           </h3>
           <div className="space-y-2">
             {tasks?.map((task) => (
-              <div key={task.id} className="border rounded-md p-2.5 text-sm space-y-1">
-                <p className="font-medium text-gray-900 leading-snug">{task.subject}</p>
-                <p className="text-xs text-gray-500">{task.estimated_days} days</p>
-                {task.description && (
-                  <p className="text-xs text-gray-400 line-clamp-2">{task.description}</p>
-                )}
-              </div>
+              <TaskCard key={task.id} task={task} compact />
             ))}
           </div>
-        </div>
+        </ScrollArea>
 
-        <div className="flex-1 border rounded-lg bg-white flex flex-col">
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages?.map((msg) => (
-              <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[70%] rounded-lg px-3 py-2 text-sm ${
-                  msg.sender === 'agent' ? 'bg-gray-100 text-gray-800' : 'bg-gray-900 text-white'
-                }`}>
-                  <p className="text-xs opacity-70 mb-0.5">
-                    {msg.sender === 'agent' ? 'Agent' : 'You'}
-                  </p>
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+        <Card className="flex-1 flex flex-col">
+          <ScrollArea className="flex-1 p-4">
+            <div className="space-y-3">
+              {messages?.map((msg) => (
+                <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[70%] rounded-lg px-3 py-2 text-sm ${
+                    msg.sender === 'agent'
+                      ? 'bg-muted text-foreground'
+                      : 'bg-primary text-primary-foreground'
+                  }`}>
+                    <p className="text-xs opacity-70 mb-0.5">
+                      {msg.sender === 'agent' ? 'Agent' : 'You'}
+                    </p>
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {(!messages || messages.length === 0) && (
-              <p className="text-center text-gray-400 py-8">No messages yet. Chat with the agent or approve/reject.</p>
-            )}
-          </div>
+              ))}
+              {(!messages || messages.length === 0) && (
+                <p className="text-center text-muted-foreground py-8">No messages yet. Chat with the agent or approve/reject.</p>
+              )}
+            </div>
+          </ScrollArea>
 
-          <hr className="border-gray-200" />
+          <Separator />
 
           <form onSubmit={handleSendMessage} className="p-3 flex gap-2">
-            <input
+            <Input
               value={input}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value)}
+              onChange={(e) => setInput(e.target.value)}
               placeholder="Type a message..."
-              className="border rounded-md px-3 py-2 text-sm flex-1"
+              className="flex-1"
             />
-            <button
-              type="submit"
-              disabled={sendMessage.isPending}
-              className="border rounded-md px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
-            >
+            <Button type="submit" disabled={sendMessage.isPending} variant="outline">
               Send
-            </button>
+            </Button>
           </form>
 
-          <hr className="border-gray-200" />
+          <Separator />
 
           <div className="p-3 flex gap-2">
-            <button
+            <Button
               onClick={() => handleAction('approve_all')}
               disabled={resumeMutation.isPending}
-              className="flex-1 bg-green-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-700 disabled:opacity-50"
+              className="flex-1 bg-green-600 hover:bg-green-700"
             >
               Approve All
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => handleAction('reject_all')}
               disabled={resumeMutation.isPending}
-              className="flex-1 bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 disabled:opacity-50"
+              variant="destructive"
+              className="flex-1"
             >
               Reject All
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   )
