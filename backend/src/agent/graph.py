@@ -96,13 +96,9 @@ def _persist_node(state: AgentState) -> AgentState:
     return state
 
 
-def _work_loop_node(state: AgentState) -> AgentState:
-    return state
-
-
 def _human_review_node(state: AgentState) -> AgentState:
     review_payload = {
-        "session_id": state["session_id"],
+        "project_id": state["project_id"],
         "tasks": state["generated_tasks"],
         "instructions": "Review the generated tasks. You can chat, modify, approve, or reject.",
     }
@@ -160,9 +156,9 @@ def _route_after_review(state: AgentState) -> Literal["chat_response", "finalize
     action = feedback.get("action", "chat")
     if action == "chat":
         return "chat_response"
-    elif action in ("approve_all", "approve_task"):
+    elif action == "approve_all":
         return "finalize"
-    elif action in ("reject_all", "reject_task"):
+    elif action == "reject_all":
         return "reject"
     return END
 
@@ -176,7 +172,6 @@ def build_graph(checkpointer: PostgresSaver | None = None):
     builder.add_node("ingest", _ingest_node)
     builder.add_node("break_down", _break_down_node)
     builder.add_node("persist", _persist_node)
-    builder.add_node("work_loop", _work_loop_node)
     builder.add_node("human_review", _human_review_node)
     builder.add_node("chat_response", _chat_response_node)
     builder.add_node("finalize", _finalize_node)
@@ -185,8 +180,7 @@ def build_graph(checkpointer: PostgresSaver | None = None):
     builder.add_edge(START, "ingest")
     builder.add_edge("ingest", "break_down")
     builder.add_edge("break_down", "persist")
-    builder.add_edge("persist", "work_loop")
-    builder.add_edge("work_loop", "human_review")
+    builder.add_edge("persist", "human_review")
     builder.add_conditional_edges("human_review", _route_after_review, {
         "chat_response": "chat_response",
         "finalize": "finalize",

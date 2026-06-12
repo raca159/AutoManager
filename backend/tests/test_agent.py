@@ -21,13 +21,12 @@ def test_graph_can_build_without_checkpointer():
 
 def test_break_down_node_parses_json():
     state: AgentState = {
-        "session_id": 1,
+        "project_id": 1,
         "thread_id": "test-thread",
         "input_document": "Replace motor X on fan Y for dusting system Z.",
         "web_search_results": [],
         "knowledge_context": "",
         "generated_tasks": [],
-        "selected_task_id": None,
         "sme_feedback": None,
         "final_decision": None,
         "chat_history": [],
