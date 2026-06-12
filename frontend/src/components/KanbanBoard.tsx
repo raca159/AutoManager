@@ -7,8 +7,10 @@ import { Card, CardContent } from './ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
+import { useQueryClient } from '@tanstack/react-query'
 import { useProjects, useCreateProject, useUpdateProjectStatus } from '../hooks/useProjects'
 import { useProjectTasks } from '../hooks/useTasks'
+import type { Project } from '../types'
 import PageHeader from './PageHeader'
 import EmptyState from './EmptyState'
 import { ClipboardList, MessageSquare, CheckCircle, XCircle } from 'lucide-react'
@@ -24,6 +26,7 @@ const columnLabels: Record<string, string> = {
 
 export default function KanbanBoard() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: projects, isLoading } = useProjects()
   const updateStatus = useUpdateProjectStatus()
   const createProject = useCreateProject()
@@ -41,8 +44,19 @@ export default function KanbanBoard() {
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return
     const projectId = Number(result.draggableId)
-    const newStatus = result.destination.droppableId
-    updateStatus.mutate({ id: projectId, status: newStatus })
+    const newStatus = result.destination.droppableId as Project['status']
+
+    // Optimistic update: move project to new column immediately
+    queryClient.setQueryData<Project[]>(['projects'], (old) =>
+      old?.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
+    )
+
+    updateStatus.mutate({ id: projectId, status: newStatus }, {
+      onError: () => {
+        // Revert on failure by refetching
+        queryClient.invalidateQueries({ queryKey: ['projects'] })
+      },
+    })
   }
 
   const handleCreate = (e: React.FormEvent) => {
