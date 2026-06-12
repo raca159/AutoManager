@@ -1,30 +1,27 @@
 export interface Project {
   id: number;
   name: string;
-  description: string | null;
-  identifier: string;
-  status: string;
+  description: string;
+  status: 'todo' | 'working' | 'review' | 'completed';
+  approved: boolean;
+  thread_id: string | null;
+  task_count: number;
   settings: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
 
-export interface Session {
-  id: number;
+export interface ProjectState {
   project_id: number;
-  status: 'pending' | 'processing' | 'reviewing' | 'completed' | 'failed';
-  input_document_text: string;
-  thread_id: string;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
+  status: string;
+  approved: boolean;
+  interrupted: boolean;
+  tasks: Task[];
 }
 
 export interface Task {
   id: number;
-  session_id: number;
   project_id: number;
-  parent_id: number | null;
   subject: string;
   description: string | null;
   estimated_days: number;
@@ -37,17 +34,9 @@ export interface Task {
   updated_at: string;
 }
 
-export interface SessionState {
-  session_id: number;
-  status: string;
-  interrupted: boolean;
-  tasks: Task[];
-}
-
 export interface ChatMessage {
   id: number;
-  session_id: number;
-  task_id: number | null;
+  project_id: number;
   sender: 'agent' | 'sme';
   content: string;
   metadata: Record<string, unknown>;
@@ -56,6 +45,7 @@ export interface ChatMessage {
 
 export interface GanttTask {
   id: number;
+  project_id?: number;
   name: string;
   start: string;
   end: string;
@@ -63,12 +53,7 @@ export interface GanttTask {
   dependencies: number[];
 }
 
-export interface GanttResponse {
-  tasks: GanttTask[];
-}
-
 export interface ResumePayload {
-  action: 'chat' | 'approve_all' | 'reject_all' | 'approve_task' | 'reject_task';
-  task_id?: number;
+  action: 'chat' | 'approve_all' | 'reject_all';
   message?: string;
 }
