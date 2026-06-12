@@ -70,6 +70,7 @@ async def _run_agent(session_id: int, project_id: int, input_doc: str, thread_id
 @router.post("/", status_code=201)
 async def create_and_start_session(data: SessionCreate, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     session = await create_session(db, data)
+    await db.commit()  # Commit before background task runs (otherwise FK violation)
     background_tasks.add_task(_run_agent, session.id, session.project_id, session.input_document_text, str(session.thread_id))
     return SessionRead.from_orm(session)
 
