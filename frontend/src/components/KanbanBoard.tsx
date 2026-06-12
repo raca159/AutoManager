@@ -279,21 +279,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 function Markdown({ content }: { content: string }) {
-  return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        pre: ({ children }) => <pre className="bg-muted p-2 rounded text-xs overflow-x-auto my-1">{children}</pre>,
-        code: ({ className, children, ...props }) => {
-          if (className) return <code className={className} {...props}>{children}</code>
-          return <code className="bg-muted px-1 rounded text-xs" {...props}>{children}</code>
-        },
-        ul: ({ children }) => <ul className="list-disc ml-4 space-y-0.5">{children}</ul>,
-        li: ({ children }) => <li>{children}</li>,
-        p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
-      }}
-    >{content}</ReactMarkdown>
-  )
+  return <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
 }
 
 function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; onDone: () => void; onCollapse?: () => void }) {
@@ -345,7 +331,7 @@ function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; on
         <div className="space-y-3">
           {messages?.map((msg) => (
             <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[90%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
+              <div className={`max-w-[90%] rounded-lg px-3 py-2 text-sm leading-relaxed chat-message [overflow-wrap:break-word] [word-break:break-word] ${
                 msg.sender === 'agent'
                   ? 'bg-muted text-foreground'
                   : 'bg-primary text-primary-foreground'
