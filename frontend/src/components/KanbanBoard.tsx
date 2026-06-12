@@ -28,9 +28,9 @@ const columnLabels: Record<string, string> = {
 
 const columnBg: Record<string, string> = {
   todo: 'bg-muted/50',
-  working: 'bg-blue-50/50',
-  review: 'bg-yellow-50/50',
-  completed: 'bg-green-50/50',
+  working: 'bg-muted/50',
+  review: 'bg-muted/50',
+  completed: 'bg-muted/50',
 }
 
 export default function KanbanBoard() {
