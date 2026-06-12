@@ -1,6 +1,24 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Card, CardContent } from './ui/card'
+import { Skeleton } from './ui/skeleton'
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from './ui/dialog'
 import { useProjects, useCreateProject, useDeleteProject } from '../hooks/useProjects'
+import PageHeader from './PageHeader'
+import StatusBadge from './StatusBadge'
+import EmptyState from './EmptyState'
+import SectionCard from './SectionCard'
+import { FolderOpen } from 'lucide-react'
 
 export default function Dashboard() {
   const { data: projects, isLoading } = useProjects()
@@ -18,72 +36,94 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Projects</h1>
-        <p className="text-gray-500 mt-1">Manage your engineering projects and processing sessions.</p>
-      </div>
+      <PageHeader title="Projects" description="Manage your engineering projects and processing sessions." />
 
-      <hr className="border-gray-200" />
-
-      <div className="border rounded-lg p-4 bg-white">
-        <h2 className="text-lg font-semibold mb-3">New Project</h2>
+      <SectionCard title="New Project">
         <form onSubmit={handleCreate} className="flex gap-3">
-          <input
+          <Input
             placeholder="Project name"
             value={name}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
             required
-            className="border rounded-md px-3 py-2 text-sm max-w-xs w-full"
+            className="max-w-xs"
           />
-          <input
+          <Input
             placeholder="Identifier (slug)"
             value={identifier}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setIdentifier(e.target.value)}
+            onChange={(e) => setIdentifier(e.target.value)}
             required
-            className="border rounded-md px-3 py-2 text-sm max-w-[200px] w-full"
+            className="max-w-[200px]"
           />
-          <button
-            type="submit"
-            disabled={createProject.isPending}
-            className="bg-gray-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={createProject.isPending}>
             {createProject.isPending ? 'Creating...' : 'Create'}
-          </button>
+          </Button>
         </form>
-      </div>
+      </SectionCard>
 
-      {isLoading && <p className="text-gray-500">Loading projects...</p>}
+      {isLoading && (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 rounded-lg" />
+          ))}
+        </div>
+      )}
 
       {!isLoading && projects?.length === 0 && (
-        <p className="text-gray-500 text-center py-12">No projects yet. Create one above.</p>
+        <EmptyState
+          icon={FolderOpen}
+          title="No projects yet"
+          description="Create one above to get started."
+        />
       )}
 
       <div className="space-y-3">
         {projects?.map((project) => (
-          <div key={project.id} className="border rounded-lg bg-white p-4 flex items-center justify-between">
-            <div>
-              <Link to={`/projects/${project.id}`} className="font-semibold text-lg hover:underline">
-                {project.name}
-              </Link>
-              <p className="text-sm text-gray-500">{project.identifier}</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                project.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
-              }`}>
-                {project.status}
-              </span>
-              <Link to={`/projects/${project.id}`}>
-                <button className="border rounded-md px-3 py-1.5 text-sm hover:bg-gray-50">Open</button>
-              </Link>
-              <button
-                onClick={() => deleteProject.mutate(project.id)}
-                className="text-red-600 hover:text-red-800 text-sm"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
+          <Card key={project.id}>
+            <CardContent className="p-4 flex items-center justify-between">
+              <div>
+                <Link to={`/projects/${project.id}`} className="font-semibold text-lg hover:underline">
+                  {project.name}
+                </Link>
+                <p className="text-sm text-muted-foreground">{project.identifier}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <StatusBadge status={project.status} variant="project" />
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={`/projects/${project.id}`}>Open</Link>
+                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                    >
+                      Delete
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Delete Project</DialogTitle>
+                      <DialogDescription>
+                        Are you sure you want to delete "{project.name}"? This action cannot be undone and will remove all associated sessions and tasks.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogTrigger asChild>
+                        <Button variant="outline">Cancel</Button>
+                      </DialogTrigger>
+                      <Button
+                        variant="destructive"
+                        onClick={() => deleteProject.mutate(project.id)}
+                      >
+                        Delete
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardContent>
+          </Card>
         ))}
       </div>
     </div>

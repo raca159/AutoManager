@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { Button } from './ui/button'
+import { Textarea } from './ui/textarea'
+import { Card, CardContent } from './ui/card'
 import { useProject } from '../hooks/useProjects'
 import { useProjectGantt } from '../hooks/useTasks'
 import { useSessions, useCreateSession } from '../hooks/useSessions'
-
-const statusColors: Record<string, string> = {
-  pending: 'border text-gray-500',
-  processing: 'bg-blue-100 text-blue-700',
-  reviewing: 'bg-yellow-100 text-yellow-700',
-  completed: 'bg-green-100 text-green-700',
-  failed: 'border text-red-500',
-}
+import PageHeader from './PageHeader'
+import StatusBadge from './StatusBadge'
+import EmptyState from './EmptyState'
+import SectionCard from './SectionCard'
+import { BarChart3 } from 'lucide-react'
 
 export default function GanttChart() {
   const { id } = useParams<{ id: string }>()
@@ -46,61 +46,66 @@ export default function GanttChart() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">{project?.name || 'Project'}</h1>
-        <p className="text-gray-500 mt-1">Gantt chart and scope document submission.</p>
-      </div>
+      <PageHeader
+        title={project?.name || 'Project'}
+        description="Gantt chart and scope document submission."
+      />
 
-      <hr className="border-gray-200" />
-
-      <div className="border rounded-lg p-4 bg-white">
-        <h2 className="text-lg font-semibold mb-3">Submit Scope Document</h2>
+      <SectionCard title="Submit Scope Document">
         <form onSubmit={handleSubmitDoc} className="space-y-3">
-          <textarea
+          <Textarea
             value={docText}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDocText(e.target.value)}
+            onChange={(e) => setDocText(e.target.value)}
             rows={4}
             placeholder="Paste the scope document here..."
-            className="border rounded-md px-3 py-2 text-sm w-full"
           />
-          <button
-            type="submit"
-            disabled={createSession.isPending || !docText.trim()}
-            className="bg-gray-900 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={createSession.isPending || !docText.trim()}>
             {createSession.isPending ? 'Submitting...' : 'Submit'}
-          </button>
+          </Button>
         </form>
-      </div>
+      </SectionCard>
 
       {sessions && sessions.length > 0 && (
-        <div className="border rounded-lg p-4 bg-white">
-          <h2 className="text-lg font-semibold mb-3">Processing Sessions</h2>
+        <SectionCard title="Processing Sessions">
           <div className="space-y-2">
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center gap-3 text-sm">
                 <Link to={`/sessions/${s.id}/kanban`} className="font-medium hover:underline">
                   Session #{s.id}
                 </Link>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[s.status] || 'border'}`}>
-                  {s.status}
-                </span>
-                <span className="text-gray-400 text-xs">{new Date(s.created_at).toLocaleDateString()}</span>
+                <StatusBadge status={s.status} variant="session" />
+                <span className="text-muted-foreground text-xs">{new Date(s.created_at).toLocaleDateString()}</span>
               </div>
             ))}
           </div>
+        </SectionCard>
+      )}
+
+      {isLoading && (
+        <div className="h-32 rounded-lg border bg-card animate-pulse flex items-center justify-center">
+          <p className="text-sm text-muted-foreground">Loading Gantt...</p>
         </div>
       )}
 
-      {isLoading && <p className="text-gray-500">Loading Gantt...</p>}
-
       {!isLoading && ganttData?.tasks.length === 0 && (
-        <p className="text-gray-500 text-center py-12">
-          No approved tasks yet. Submit a scope document above to start.
-        </p>
+        <Card>
+          <CardContent className="pt-6">
+            <EmptyState
+              icon={BarChart3}
+              title="No approved tasks yet"
+              description="Submit a scope document above to start."
+            />
+          </CardContent>
+        </Card>
       )}
 
-      <div ref={ganttRef} className="overflow-x-auto" />
+      {!isLoading && ganttData && ganttData.tasks.length > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <div ref={ganttRef} className="overflow-x-auto" />
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }
