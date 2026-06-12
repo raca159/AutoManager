@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.database import get_db, async_session_factory
-from src.models import Project, ProjectStatus, Task as TaskModel, TaskStatus
+from src.models import Project, ProjectStatus, Task as TaskModel, TaskStatus, ChatMessage, MessageSender
 from src.schemas import (
     ProjectCreate, ProjectRead, ProjectStatusUpdate,
     ProjectStateRead, ResumePayload,
@@ -206,6 +206,31 @@ async def resume_project(project_id: int, payload: ResumePayload, db: AsyncSessi
             except Exception:
                 pass
     await graph.ainvoke(Command(resume=resume_data), config)
+
+    # Save agent chat responses from the graph state to the DB
+    if payload.action == "chat" and payload.message:
+        try:
+            snapshot = await graph.aget_state(config)
+            chat_history = snapshot.values.get("chat_history", [])
+            for msg in chat_history:
+                if msg.get("role") == "agent":
+                    exists = await db.execute(
+                        select(ChatMessage).where(
+                            ChatMessage.project_id == project_id,
+                            ChatMessage.sender == MessageSender.agent,
+                            ChatMessage.content == msg["content"],
+                        )
+                    )
+                    if not exists.scalar_one_or_none():
+                        db.add(ChatMessage(
+                            project_id=project_id,
+                            sender=MessageSender.agent,
+                            content=msg["content"],
+                        ))
+            await db.commit()
+        except Exception:
+            pass
+
     tasks = await get_tasks_by_project(db, project_id)
     return ProjectStateRead(
         project_id=project.id, status=project.status.value,
