@@ -252,8 +252,14 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault()
     if (!input.trim()) return
-    sendMessage.mutate(input)
+    const msg = input
     setInput('')
+    // Save the message, then resume the graph so the agent responds
+    sendMessage.mutate(msg, {
+      onSuccess: () => {
+        resumeMutation.mutate({ action: 'chat', message: msg })
+      },
+    })
   }
 
   const handleAction = (action: 'approve_all' | 'reject_all') => {
