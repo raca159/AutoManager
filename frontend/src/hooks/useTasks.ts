@@ -1,18 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { tasksApi } from '../api/tasks';
 
-export function useSessionTasks(sessionId: number) {
+export function useProjectTasks(projectId: number) {
   return useQuery({
-    queryKey: ['tasks', 'session', sessionId],
-    queryFn: () => tasksApi.listBySession(sessionId),
-    enabled: !!sessionId,
+    queryKey: ['tasks', 'project', projectId],
+    queryFn: () => tasksApi.listByProject(projectId),
+    enabled: !!projectId,
   });
 }
 
-export function useProjectGantt(projectId: number) {
+export function useGanttData(projectId?: number) {
   return useQuery({
-    queryKey: ['gantt', projectId],
+    queryKey: ['gantt', projectId || 'all'],
     queryFn: () => tasksApi.listGantt(projectId),
-    enabled: !!projectId,
   });
 }
