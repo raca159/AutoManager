@@ -1,9 +1,9 @@
-import { Routes, Route } from 'react-router-dom';
-import Layout from './components/Layout';
-import Dashboard from './components/Dashboard';
-import GanttChart from './components/GanttChart';
-import KanbanBoard from './components/KanbanBoard';
-import ReviewView from './components/ReviewView';
+import { Routes, Route } from 'react-router-dom'
+import Layout from './components/Layout'
+import Dashboard from './components/Dashboard'
+import GanttChart from './components/GanttChart'
+import KanbanBoard from './components/KanbanBoard'
+import ReviewView from './components/ReviewView'
 
 export default function App() {
   return (
@@ -15,5 +15,5 @@ export default function App() {
         <Route path="/sessions/:id/review" element={<ReviewView />} />
       </Route>
     </Routes>
-  );
+  )
 }
