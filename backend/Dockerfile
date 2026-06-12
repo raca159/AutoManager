@@ -5,8 +5,11 @@ WORKDIR /app
 COPY pyproject.toml .
 RUN pip install --no-cache-dir -e ".[dev]"
 
+COPY alembic.ini .
+COPY alembic/ alembic/
 COPY src/ src/
+COPY docker-entrypoint.sh .
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+ENTRYPOINT ["./docker-entrypoint.sh"]
