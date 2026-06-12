@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
@@ -247,10 +247,6 @@ export default function KanbanBoard() {
 }
 
 function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
-  const chatRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight
-  }, [messages])
   const { data: messages } = useChatMessages(projectId)
   const sendMessage = useSendMessage(projectId)
   const resumeMutation = useResumeProject(projectId)
