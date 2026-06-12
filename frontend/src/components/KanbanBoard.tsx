@@ -133,7 +133,7 @@ export default function KanbanBoard() {
 
           <div className="flex-1 flex min-h-0">
             {/* Left: description + tasks */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-y-auto px-6 pt-3 pb-4 space-y-4">
+            <div className="flex-1 flex flex-col min-w-0 overflow-auto px-6 pt-3 pb-4 space-y-4">
               <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
                 {selectedProjectData?.description}
               </div>
@@ -191,17 +191,18 @@ export default function KanbanBoard() {
             {isReview && (
               <>
                 <div className="w-px bg-border shrink-0" />
-                <button
-                  onClick={() => setShowChat((v) => !v)}
-                  className="px-1.5 hover:bg-accent shrink-0 flex items-center border-l"
-                  title={showChat ? 'Collapse chat' : 'Expand chat'}
-                >
-                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                </button>
-                {showChat && (
-                  <div className="w-96 shrink-0 flex flex-col border-l">
-                    <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} />
+                {showChat ? (
+                  <div className="min-w-[360px] max-w-[50%] w-[420px] flex flex-col border-l h-full">
+                    <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} onCollapse={() => setShowChat(false)} />
                   </div>
+                ) : (
+                  <button
+                    onClick={() => setShowChat(true)}
+                    className="px-2 hover:bg-accent shrink-0 flex items-center border-l"
+                    title="Expand chat"
+                  >
+                    <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  </button>
                 )}
               </>
             )}
@@ -295,7 +296,7 @@ function Markdown({ content }: { content: string }) {
   )
 }
 
-function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
+function InlineReview({ projectId, onDone, onCollapse }: { projectId: number; onDone: () => void; onCollapse?: () => void }) {
   const queryClient = useQueryClient()
   const { data: messages } = useChatMessages(projectId)
   const sendMessage = useSendMessage(projectId)
@@ -332,8 +333,13 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground border-b shrink-0">
-        Review Chat
+      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground border-b shrink-0 flex items-center justify-between">
+        <span>Review Chat</span>
+        {onCollapse && (
+          <button onClick={onCollapse} className="hover:text-foreground cursor-pointer" title="Collapse chat">
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
       <ScrollArea className="flex-1 px-3 py-2">
         <div className="space-y-3">
