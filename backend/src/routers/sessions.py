@@ -56,24 +56,25 @@ async def _run_agent(session_id: int, project_id: int, input_doc: str, thread_id
     await update_session_status(db, session_id, SessionStatus.reviewing)
 
 
-@router.post("/", response_model=SessionRead, status_code=201)
+@router.post("/", status_code=201)
 async def create_and_start_session(data: SessionCreate, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     session = await create_session(db, data)
     background_tasks.add_task(_run_agent, session.id, session.project_id, session.input_document_text, str(session.thread_id), db)
-    return session
+    return SessionRead.from_orm(session)
 
 
-@router.get("/", response_model=list[SessionRead])
+@router.get("/")
 async def list_sessions(project_id: int, db: AsyncSession = Depends(get_db)):
-    return await get_sessions_by_project(db, project_id)
+    sessions = await get_sessions_by_project(db, project_id)
+    return [SessionRead.from_orm(s) for s in sessions]
 
 
-@router.get("/{session_id}", response_model=SessionRead)
+@router.get("/{session_id}")
 async def get_session_detail(session_id: int, db: AsyncSession = Depends(get_db)):
     session_obj = await get_session(db, session_id)
     if not session_obj:
         raise HTTPException(status_code=404, detail="Session not found")
-    return session_obj
+    return SessionRead.from_orm(session_obj)
 
 
 @router.get("/{session_id}/state", response_model=SessionStateRead)

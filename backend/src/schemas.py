@@ -32,10 +32,16 @@ class SessionRead(BaseModel):
     status: str
     input_document_text: str
     thread_id: UUID
-    metadata: dict
+    metadata: dict = {}
     created_at: datetime
     updated_at: datetime
     model_config = {"from_attributes": True}
+
+    @classmethod
+    def from_orm(cls, obj):
+        d = {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+        d["metadata"] = obj.metadata_
+        return cls(**d)
 
 
 class SessionStateRead(BaseModel):
@@ -98,9 +104,15 @@ class ChatMessageRead(BaseModel):
     task_id: int | None
     sender: str
     content: str
-    metadata: dict
+    metadata: dict = {}
     created_at: datetime
     model_config = {"from_attributes": True}
+
+    @classmethod
+    def from_orm(cls, obj):
+        d = {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+        d["metadata"] = obj.metadata_
+        return cls(**d)
 
 
 class ResumePayload(BaseModel):
