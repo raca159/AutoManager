@@ -30,6 +30,10 @@ def upgrade():
     op.execute("UPDATE projects SET description = '' WHERE description IS NULL")
     op.alter_column('projects', 'description', existing_type=sa.TEXT(), nullable=False)
     op.drop_column('projects', 'identifier')
+    op.execute("ALTER TYPE project_status RENAME TO project_status_old")
+    op.execute("CREATE TYPE project_status AS ENUM('todo', 'working', 'review', 'completed')")
+    op.execute("ALTER TABLE projects ALTER COLUMN status TYPE project_status USING status::text::project_status")
+    op.execute("DROP TYPE project_status_old")
 
     op.drop_column('tasks', 'session_id')
     op.drop_column('tasks', 'parent_id')

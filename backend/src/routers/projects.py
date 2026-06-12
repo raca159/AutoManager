@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.database import get_db, async_session_factory
-from src.models import Project, Task as TaskModel, TaskStatus
+from src.models import Project, ProjectStatus, Task as TaskModel, TaskStatus
 from src.schemas import (
     ProjectCreate, ProjectRead, ProjectStatusUpdate,
     ProjectStateRead, ResumePayload,
@@ -66,7 +66,7 @@ async def _run_agent(project_id: int, input_doc: str, thread_id: str):
                 result = await update_db.execute(select(Project).where(Project.id == project_id))
                 p = result.scalar_one_or_none()
                 if p:
-                    p.status = "todo"
+                    p.status = ProjectStatus.todo
                     await update_db.commit()
             return
         if final.get("generated_tasks"):
@@ -74,7 +74,7 @@ async def _run_agent(project_id: int, input_doc: str, thread_id: str):
         result = await db.execute(select(Project).where(Project.id == project_id))
         project = result.scalar_one_or_none()
         if project:
-            project.status = "review"
+            project.status = ProjectStatus.review
         await db.commit()
 
 
@@ -130,13 +130,14 @@ async def update_project_status(project_id: int, data: ProjectStatusUpdate, db: 
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     old_status = project.status
-    project.status = data.status
+    new_status = ProjectStatus(data.status)
+    project.status = new_status
 
-    if old_status.value == "todo" and data.status == "working":
+    if old_status == ProjectStatus.todo and new_status == ProjectStatus.working:
         project.thread_id = uuid.uuid4()
         await db.commit()
         asyncio.create_task(_run_agent(project_id, project.description, str(project.thread_id)))
-    elif data.status == "todo":
+    elif new_status == ProjectStatus.todo:
         project.thread_id = None
         project.approved = False
 
@@ -190,7 +191,7 @@ async def resume_project(project_id: int, payload: ResumePayload, db: AsyncSessi
     resume_data = {"action": payload.action, "message": payload.message}
 
     if payload.action in ("approve_all", "reject_all"):
-        project.status = "completed"
+        project.status = ProjectStatus.completed
         project.approved = payload.action == "approve_all"
         tasks = await get_tasks_by_project(db, project_id)
         for task in tasks:
