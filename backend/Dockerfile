@@ -18,6 +18,8 @@ COPY alembic/ alembic/
 COPY src/ src/
 COPY docker-entrypoint.sh .
 
+ENV PYTHONPATH=/app
+
 EXPOSE 8000
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
