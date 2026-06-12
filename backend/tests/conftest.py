@@ -1,10 +1,13 @@
 import os
 import pytest
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 
 from src.config import settings
 
-TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/ticket_planner_test")
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    settings.database_url.rsplit("/", 1)[0] + "/ticket_planner_test",
+)
 
 
 @pytest.fixture(scope="session")
@@ -21,6 +24,9 @@ async def engine():
 
 @pytest.fixture
 async def db_session(engine) -> AsyncSession:
-    async_session = async_sessionmaker(engine, expire_on_commit=False)
-    async with async_session() as session:
-        yield session
+    async with engine.connect() as conn:
+        await conn.begin()
+        await conn.begin_nested()
+        async with AsyncSession(bind=conn, expire_on_commit=False) as session:
+            yield session
+        await conn.rollback()
