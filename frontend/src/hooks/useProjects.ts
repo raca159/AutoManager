@@ -3,7 +3,15 @@ import { projectsApi } from '../api/projects';
 import type { ResumePayload } from '../types';
 
 export function useProjects() {
-  return useQuery({ queryKey: ['projects'], queryFn: projectsApi.list });
+  return useQuery({
+    queryKey: ['projects'],
+    queryFn: projectsApi.list,
+    refetchInterval: (query) => {
+      const projects = query.state.data;
+      if (projects?.some(p => p.status === 'working')) return 3000;
+      return false;
+    },
+  });
 }
 
 export function useProject(id: number) {

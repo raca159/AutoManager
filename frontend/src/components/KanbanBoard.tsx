@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
@@ -7,13 +6,16 @@ import { Card, CardContent } from './ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
+import { Separator } from './ui/separator'
+import { ScrollArea } from './ui/scroll-area'
 import { useQueryClient } from '@tanstack/react-query'
-import { useProjects, useCreateProject, useUpdateProjectStatus } from '../hooks/useProjects'
+import { useProjects, useCreateProject, useUpdateProjectStatus, useResumeProject } from '../hooks/useProjects'
 import { useProjectTasks } from '../hooks/useTasks'
+import { useChatMessages, useSendMessage } from '../hooks/useChat'
 import type { Project } from '../types'
 import PageHeader from './PageHeader'
 import EmptyState from './EmptyState'
-import { ClipboardList, MessageSquare, CheckCircle, XCircle } from 'lucide-react'
+import { ClipboardList, MessageSquare, CheckCircle, XCircle, ChevronDown, ChevronRight } from 'lucide-react'
 
 const COLUMNS = ['todo', 'working', 'review', 'completed'] as const
 
@@ -25,13 +27,13 @@ const columnLabels: Record<string, string> = {
 }
 
 export default function KanbanBoard() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: projects, isLoading } = useProjects()
   const updateStatus = useUpdateProjectStatus()
   const createProject = useCreateProject()
   const [selectedProject, setSelectedProject] = useState<number | null>(null)
   const { data: projectTasks } = useProjectTasks(selectedProject || 0)
+  const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set())
   const [newName, setNewName] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [showNewDialog, setShowNewDialog] = useState(false)
@@ -46,14 +48,12 @@ export default function KanbanBoard() {
     const projectId = Number(result.draggableId)
     const newStatus = result.destination.droppableId as Project['status']
 
-    // Optimistic update: move project to new column immediately
     queryClient.setQueryData<Project[]>(['projects'], (old) =>
       old?.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
     )
 
     updateStatus.mutate({ id: projectId, status: newStatus }, {
       onError: () => {
-        // Revert on failure by refetching
         queryClient.invalidateQueries({ queryKey: ['projects'] })
       },
     })
@@ -72,6 +72,14 @@ export default function KanbanBoard() {
 
   const selectedProjectData = projects?.find(p => p.id === selectedProject)
   const isReview = selectedProjectData?.status === 'review'
+
+  const toggleTask = (taskId: number) => {
+    setExpandedTasks(prev => {
+      const next = new Set(prev)
+      if (next.has(taskId)) next.delete(taskId); else next.add(taskId)
+      return next
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -105,50 +113,67 @@ export default function KanbanBoard() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) setSelectedProject(null) }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{selectedProjectData?.name}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm font-medium">Description</p>
-              <p className="text-sm text-muted-foreground">{selectedProjectData?.description}</p>
+      <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) { setSelectedProject(null); setExpandedTasks(new Set()) } }}>
+        <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
+            <div className="flex items-center justify-between">
+              <DialogTitle>{selectedProjectData?.name}</DialogTitle>
+              <Badge variant={isReview ? 'default' : 'outline'}>
+                {selectedProjectData?.status}
+              </Badge>
             </div>
-            {projectTasks && projectTasks.length > 0 && (
-              <div>
-                <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
-                <div className="space-y-2">
-                  {projectTasks.map((t) => (
-                    <Card key={t.id}>
-                      <CardContent className="p-3 flex justify-between items-start">
-                        <div>
-                          <p className="font-medium text-sm">{t.subject}</p>
-                          {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
-                        </div>
-                        <Badge>{t.estimated_days}d</Badge>
-                      </CardContent>
-                    </Card>
-                  ))}
+          </DialogHeader>
+
+          <ScrollArea className="flex-1 px-6">
+            <div className="space-y-4 pb-4">
+              <div className="text-sm text-muted-foreground border rounded-lg p-3 bg-muted/30">
+                {selectedProjectData?.description}
+              </div>
+
+              {projectTasks && projectTasks.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
+                  <div className="space-y-1">
+                    {projectTasks.map((t) => (
+                      <div key={t.id}>
+                        <button
+                          onClick={() => toggleTask(t.id)}
+                          className="w-full flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            {expandedTasks.has(t.id) ? (
+                              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            )}
+                            <span className="font-medium text-sm truncate">{t.subject}</span>
+                          </div>
+                          <Badge variant="secondary" className="shrink-0 ml-2">{t.estimated_days}d</Badge>
+                        </button>
+                        {expandedTasks.has(t.id) && t.description && (
+                          <div className="px-4 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20">
+                            {t.description}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            {isReview && (
-              <Button onClick={() => navigate(`/projects/${selectedProject}/review`)} className="w-full">
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Open Review
-              </Button>
-            )}
-            {selectedProjectData?.status === 'completed' && (
-              <div className="flex items-center gap-2">
-                {selectedProjectData.approved ? (
-                  <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
-                ) : (
-                  <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+
+              {selectedProjectData?.status === 'completed' && (
+                <div className="flex items-center justify-center gap-2 py-2">
+                  {selectedProjectData.approved ? (
+                    <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
+                  ) : (
+                    <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          {isReview && <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} />}
         </DialogContent>
       </Dialog>
 
@@ -213,6 +238,79 @@ export default function KanbanBoard() {
           </div>
         </DragDropContext>
       )}
+    </div>
+  )
+}
+
+function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
+  const { data: messages } = useChatMessages(projectId)
+  const sendMessage = useSendMessage(projectId)
+  const resumeMutation = useResumeProject(projectId)
+  const [input, setInput] = useState('')
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!input.trim()) return
+    sendMessage.mutate(input)
+    setInput('')
+  }
+
+  const handleAction = (action: 'approve_all' | 'reject_all') => {
+    resumeMutation.mutate({ action }, { onSuccess: onDone })
+  }
+
+  return (
+    <div className="border-t shrink-0">
+      <ScrollArea className="h-40 px-6 py-3">
+        <div className="space-y-2">
+          {messages?.map((msg) => (
+            <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[80%] rounded-lg px-3 py-1.5 text-sm ${
+                msg.sender === 'agent'
+                  ? 'bg-muted text-foreground'
+                  : 'bg-primary text-primary-foreground'
+              }`}>
+                <p className="text-[10px] opacity-70">{msg.sender === 'agent' ? 'Agent' : 'You'}</p>
+                <p className="whitespace-pre-wrap">{msg.content}</p>
+              </div>
+            </div>
+          ))}
+          {(!messages || messages.length === 0) && (
+            <p className="text-xs text-center text-muted-foreground py-4">Chat with the agent or approve/reject below.</p>
+          )}
+        </div>
+      </ScrollArea>
+
+      <form onSubmit={handleSend} className="flex gap-2 px-6 py-2">
+        <Input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Message the agent..."
+          className="flex-1 h-8 text-sm"
+        />
+        <Button type="submit" disabled={sendMessage.isPending} variant="outline" size="sm">
+          Send
+        </Button>
+      </form>
+
+      <div className="flex gap-2 px-6 pb-3">
+        <Button
+          onClick={() => handleAction('approve_all')}
+          disabled={resumeMutation.isPending}
+          className="flex-1 h-8 text-sm bg-green-600 hover:bg-green-700"
+        >
+          Approve All
+        </Button>
+        <Button
+          onClick={() => handleAction('reject_all')}
+          disabled={resumeMutation.isPending}
+          variant="destructive"
+          size="sm"
+          className="flex-1 h-8 text-sm"
+        >
+          Reject All
+        </Button>
+      </div>
     </div>
   )
 }
