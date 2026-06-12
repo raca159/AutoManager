@@ -119,7 +119,7 @@ export default function ReviewView() {
               disabled={resumeMutation.isPending}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
-              Approve All
+              Approve
             </Button>
             <Button
               onClick={() => handleAction('reject_all')}
@@ -127,7 +127,7 @@ export default function ReviewView() {
               variant="destructive"
               className="flex-1"
             >
-              Reject All
+              Reject
             </Button>
           </div>
         </Card>

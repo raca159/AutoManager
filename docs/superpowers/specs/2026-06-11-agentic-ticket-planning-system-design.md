@@ -206,7 +206,7 @@ Opens when user clicks a project card in Kanban:
 
 - Task breakdown visible alongside chat
 - Chat messages between agent and user
-- Actions: "Approve All" and "Reject All" buttons
+- Actions: "Approve" and "Reject" buttons
 
 ## API Endpoints
 

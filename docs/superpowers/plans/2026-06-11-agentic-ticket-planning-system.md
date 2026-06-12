@@ -2987,14 +2987,14 @@ export default function ReviewView() {
             disabled={resumeMutation.isPending}
             style={{ flex: 1, background: '#4caf50', color: '#fff', border: 'none', padding: 10, borderRadius: 6 }}
           >
-            Approve All
+            Approve
           </button>
           <button
             onClick={() => handleAction('reject_all')}
             disabled={resumeMutation.isPending}
             style={{ flex: 1, background: '#f44336', color: '#fff', border: 'none', padding: 10, borderRadius: 6 }}
           >
-            Reject All
+            Reject
           </button>
         </div>
       </div>

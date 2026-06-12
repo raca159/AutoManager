@@ -306,7 +306,7 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
           disabled={resumeMutation.isPending}
           className="flex-1 h-8 text-sm bg-green-600 hover:bg-green-700"
         >
-          Approve All
+          Approve
         </Button>
         <Button
           onClick={() => handleAction('reject_all')}
@@ -315,7 +315,7 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
           size="sm"
           className="flex-1 h-8 text-sm"
         >
-          Reject All
+          Reject
         </Button>
       </div>
     </div>
