@@ -16,9 +16,9 @@ def get_openai_client():
     return _client
 
 
-async def create_knowledge_entry(db: AsyncSession, session_id: int, input_text: str, tasks_markdown: str, estimates_json: list[dict]) -> KnowledgeBaseEntry:
+async def create_knowledge_entry(db: AsyncSession, project_id: int, input_text: str, tasks_markdown: str, estimates_json: list[dict]) -> KnowledgeBaseEntry:
     entry = KnowledgeBaseEntry(
-        session_id=session_id,
+        project_id=project_id,
         input_text=input_text,
         tasks_markdown=tasks_markdown,
         estimates_json=estimates_json,
