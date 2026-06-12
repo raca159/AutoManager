@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
@@ -75,6 +75,7 @@ export default function KanbanBoard() {
 
   const selectedProjectData = projects?.find(p => p.id === selectedProject)
   const isReview = selectedProjectData?.status === 'review'
+  const [showChat, setShowChat] = useState(true)
 
   const toggleTask = (taskId: number) => {
     setExpandedTasks(prev => {
@@ -130,61 +131,81 @@ export default function KanbanBoard() {
             </div>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto px-6 pt-3 pb-4 space-y-4">
-            <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
-              {selectedProjectData?.description}
+          <div className="flex-1 flex min-h-0">
+            {/* Left: description + tasks */}
+            <div className="flex-1 flex flex-col min-w-0 overflow-y-auto px-6 pt-3 pb-4 space-y-4">
+              <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-muted/30 leading-relaxed">
+                {selectedProjectData?.description}
+              </div>
+
+              {projectTasks && projectTasks.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
+                  <div className="space-y-1">
+                    {projectTasks.map((t) => (
+                      <div key={t.id}>
+                        <button
+                          onClick={() => toggleTask(t.id)}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer transition-colors"
+                        >
+                          <span className="shrink-0">
+                            {expandedTasks.has(t.id) ? (
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </span>
+                          <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
+                          {wasModified(t) && (
+                            <span className="flex items-center gap-0.5 text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0">
+                              <Pencil className="h-3 w-3" />
+                              changed
+                            </span>
+                          )}
+                          <span className="text-xs text-muted-foreground shrink-0">Est.</span>
+                          <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
+                        </button>
+                        {expandedTasks.has(t.id) && t.description && (
+                          <div className="px-11 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20 leading-relaxed">
+                            {t.description}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedProjectData?.status === 'completed' && (
+                <div className="flex items-center justify-center gap-2 py-2">
+                  {selectedProjectData.approved ? (
+                    <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
+                  ) : (
+                    <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
+                  )}
+                </div>
+              )}
             </div>
 
-            {projectTasks && projectTasks.length > 0 && (
-              <div>
-                <p className="text-sm font-medium mb-2">AI-Generated Tasks ({projectTasks.length})</p>
-                <div className="space-y-1">
-                  {projectTasks.map((t) => (
-                    <div key={t.id}>
-                      <button
-                        onClick={() => toggleTask(t.id)}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-accent/50 text-left cursor-pointer transition-colors"
-                      >
-                        <span className="shrink-0">
-                          {expandedTasks.has(t.id) ? (
-                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                          )}
-                        </span>
-                        <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
-                        {wasModified(t) && (
-                          <span className="flex items-center gap-0.5 text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0">
-                            <Pencil className="h-3 w-3" />
-                            changed
-                          </span>
-                        )}
-                        <span className="text-xs text-muted-foreground shrink-0">Est.</span>
-                        <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
-                      </button>
-                      {expandedTasks.has(t.id) && t.description && (
-                        <div className="px-11 py-2 text-sm text-muted-foreground border-x border-b rounded-b-lg bg-muted/20 leading-relaxed">
-                          {t.description}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selectedProjectData?.status === 'completed' && (
-              <div className="flex items-center justify-center gap-2 py-2">
-                {selectedProjectData.approved ? (
-                  <span className="flex items-center text-green-600"><CheckCircle className="mr-1 h-4 w-4" /> Approved</span>
-                ) : (
-                  <span className="flex items-center text-red-600"><XCircle className="mr-1 h-4 w-4" /> Rejected</span>
+            {/* Right: chat panel (collapsible) */}
+            {isReview && (
+              <>
+                <div className="w-px bg-border shrink-0" />
+                <button
+                  onClick={() => setShowChat((v) => !v)}
+                  className="px-1.5 hover:bg-accent shrink-0 flex items-center border-l"
+                  title={showChat ? 'Collapse chat' : 'Expand chat'}
+                >
+                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                </button>
+                {showChat && (
+                  <div className="w-96 shrink-0 flex flex-col border-l">
+                    <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} />
+                  </div>
                 )}
-              </div>
+              </>
             )}
           </div>
-
-          {isReview && <InlineReview projectId={selectedProject!} onDone={() => setSelectedProject(null)} />}
         </DialogContent>
       </Dialog>
 
@@ -253,12 +274,38 @@ export default function KanbanBoard() {
   )
 }
 
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
+function Markdown({ content }: { content: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        pre: ({ children }) => <pre className="bg-muted p-2 rounded text-xs overflow-x-auto my-1">{children}</pre>,
+        code: ({ className, children, ...props }) => {
+          if (className) return <code className={className} {...props}>{children}</code>
+          return <code className="bg-muted px-1 rounded text-xs" {...props}>{children}</code>
+        },
+        ul: ({ children }) => <ul className="list-disc ml-4 space-y-0.5">{children}</ul>,
+        li: ({ children }) => <li>{children}</li>,
+        p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+      }}
+    >{content}</ReactMarkdown>
+  )
+}
+
 function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
   const queryClient = useQueryClient()
   const { data: messages } = useChatMessages(projectId)
   const sendMessage = useSendMessage(projectId)
   const resumeMutation = useResumeProject(projectId)
   const [input, setInput] = useState('')
+  const chatEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
 
   const refetchTasks = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks', 'project', projectId] })
@@ -284,28 +331,34 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
   }
 
   return (
-    <div className="border-t shrink-0">
-      <ScrollArea className="h-40 px-6 py-3">
-        <div className="space-y-2">
+    <div className="flex flex-col h-full">
+      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground border-b shrink-0">
+        Review Chat
+      </div>
+      <ScrollArea className="flex-1 px-3 py-2">
+        <div className="space-y-3">
           {messages?.map((msg) => (
             <div key={msg.id} className={`flex ${msg.sender === 'sme' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-lg px-3 py-1.5 text-sm ${
+              <div className={`max-w-[90%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
                 msg.sender === 'agent'
                   ? 'bg-muted text-foreground'
                   : 'bg-primary text-primary-foreground'
               }`}>
-                <p className="text-[10px] opacity-70">{msg.sender === 'agent' ? 'Agent' : 'You'}</p>
-                <p className="whitespace-pre-wrap">{msg.content}</p>
+                <p className="text-[10px] opacity-70 mb-0.5 font-medium">
+                  {msg.sender === 'agent' ? 'Agent' : 'You'}
+                </p>
+                <Markdown content={msg.content} />
               </div>
             </div>
           ))}
+          <div ref={chatEndRef} />
           {(!messages || messages.length === 0) && (
-            <p className="text-xs text-center text-muted-foreground py-4">Chat with the agent or approve/reject below.</p>
+            <p className="text-xs text-center text-muted-foreground py-8">Chat with the agent then approve or reject below.</p>
           )}
         </div>
       </ScrollArea>
 
-      <form onSubmit={handleSend} className="flex gap-2 px-6 py-2">
+      <form onSubmit={handleSend} className="flex gap-2 px-3 py-2 border-t shrink-0">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -317,7 +370,7 @@ function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => 
         </Button>
       </form>
 
-      <div className="flex gap-2 px-6 pb-3">
+      <div className="flex gap-2 px-3 pb-3 shrink-0">
         <Button
           onClick={() => handleAction('approve_all')}
           disabled={resumeMutation.isPending}
