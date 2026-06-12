@@ -25,6 +25,7 @@ def get_graph():
         from langgraph.checkpoint.postgres import PostgresSaver
 
         conn = psycopg.connect(settings.graph_checkpointer_conn_string)
+        conn.autocommit = True
         checkpointer = PostgresSaver(conn=conn)
         checkpointer.setup()
         _graph = build_graph(checkpointer=checkpointer)
