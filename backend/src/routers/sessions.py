@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database import get_db
+import asyncio
+from src.database import get_db, async_session_factory
 from src.models import Session, SessionStatus, Task, TaskStatus
 from src.schemas import SessionCreate, SessionRead, SessionStateRead, ResumePayload
 from src.services.session_service import create_session, get_session, get_sessions_by_project, update_session_status
@@ -32,38 +33,44 @@ def get_graph():
     return _graph
 
 
-async def _run_agent(session_id: int, project_id: int, input_doc: str, thread_id: str, db: AsyncSession):
-    graph = get_graph()
-    knowledge_context = ""
-    try:
-        similar = await search_similar_knowledge(db, input_doc)
-        knowledge_context = format_knowledge_context(similar)
-    except Exception:
-        pass
-    initial_state: AgentState = {
-        "session_id": session_id,
-        "thread_id": thread_id,
-        "input_document": input_doc,
-        "web_search_results": [],
-        "knowledge_context": knowledge_context,
-        "generated_tasks": [],
-        "selected_task_id": None,
-        "sme_feedback": None,
-        "final_decision": None,
-        "chat_history": [],
-    }
-    config = {"configurable": {"thread_id": thread_id}}
-    await update_session_status(db, session_id, SessionStatus.processing)
-    final = await graph.ainvoke(initial_state, config)
-    if final.get("generated_tasks"):
-        await create_tasks_from_agent_output(db, session_id, project_id, final["generated_tasks"])
-    await update_session_status(db, session_id, SessionStatus.reviewing)
+async def _run_agent(session_id: int, project_id: int, input_doc: str, thread_id: str):
+    async with async_session_factory() as db:
+        graph = get_graph()
+        knowledge_context = ""
+        try:
+            similar = await search_similar_knowledge(db, input_doc)
+            knowledge_context = format_knowledge_context(similar)
+        except Exception:
+            pass
+        initial_state: AgentState = {
+            "session_id": session_id,
+            "thread_id": thread_id,
+            "input_document": input_doc,
+            "web_search_results": [],
+            "knowledge_context": knowledge_context,
+            "generated_tasks": [],
+            "selected_task_id": None,
+            "sme_feedback": None,
+            "final_decision": None,
+            "chat_history": [],
+        }
+        config = {"configurable": {"thread_id": thread_id}}
+        await update_session_status(db, session_id, SessionStatus.processing)
+        try:
+            final = await asyncio.wait_for(graph.ainvoke(initial_state, config), timeout=120)
+        except asyncio.TimeoutError:
+            await update_session_status(db, session_id, SessionStatus.failed)
+            return
+        if final.get("generated_tasks"):
+            await create_tasks_from_agent_output(db, session_id, project_id, final["generated_tasks"])
+        await update_session_status(db, session_id, SessionStatus.reviewing)
+        await db.commit()
 
 
 @router.post("/", status_code=201)
 async def create_and_start_session(data: SessionCreate, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
     session = await create_session(db, data)
-    background_tasks.add_task(_run_agent, session.id, session.project_id, session.input_document_text, str(session.thread_id), db)
+    background_tasks.add_task(_run_agent, session.id, session.project_id, session.input_document_text, str(session.thread_id))
     return SessionRead.from_orm(session)
 
 
