@@ -96,7 +96,7 @@ async def get_session_state(session_id: int, db: AsyncSession = Depends(get_db))
         raise HTTPException(status_code=404, detail="Session not found")
     graph = await get_graph()
     config = {"configurable": {"thread_id": str(session_obj.thread_id)}}
-    snapshot = graph.get_state(config)
+    snapshot = await graph.aget_state(config)
     tasks = await get_tasks_by_session(db, session_id)
     interrupted = snapshot.next is not None and len(snapshot.next) > 0
     return SessionStateRead(
