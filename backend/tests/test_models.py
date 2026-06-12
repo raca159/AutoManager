@@ -177,3 +177,21 @@ async def test_database_connection(db_session):
     from sqlalchemy import text
     result = await db_session.execute(text("SELECT 1"))
     assert result.scalar() == 1
+
+
+def test_project_create_schema():
+    from src.schemas import ProjectCreate
+    p = ProjectCreate(name="Test", identifier="test")
+    assert p.name == "Test"
+
+
+def test_project_read_from_attributes():
+    from src.schemas import ProjectRead
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    p = ProjectRead.model_validate({
+        "id": 1, "name": "T", "description": None, "identifier": "t",
+        "status": "active", "settings": {}, "created_at": now, "updated_at": now,
+    })
+    assert p.id == 1
+    assert p.name == "T"
