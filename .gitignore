@@ -1,1 +1,14 @@
 .worktrees/
+
+__pycache__/
+*.pyc
+*.pyo
+
+.env
+*.egg-info/
+uv.lock
+
+node_modules/
+dist/
+
+backend/src/ticket_planner.egg-info/
