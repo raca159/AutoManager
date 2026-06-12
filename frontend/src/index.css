@@ -162,3 +162,26 @@ body {
 .gantt .grid-row:nth-child(even) {
   fill: oklch(0.97 0 0);
 }
+
+/* Fix Gantt popup tooltip — solid background, proper stacking */
+.gantt-container .popup-wrapper {
+  background-color: oklch(1 0 0) !important;
+  border: 1px solid oklch(0.87 0 0) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px oklch(0 0 0 / 0.15) !important;
+  z-index: 9999 !important;
+  padding: 12px !important;
+}
+.gantt-container .popup-wrapper .title {
+  color: oklch(0.145 0 0) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.gantt-container .popup-wrapper .subtitle {
+  color: oklch(0.37 0 0) !important;
+  font-size: 12px !important;
+}
+.gantt-container .popup-wrapper .details {
+  color: oklch(0.55 0 0) !important;
+  font-size: 11px !important;
+}
