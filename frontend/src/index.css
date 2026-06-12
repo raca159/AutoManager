@@ -53,6 +53,9 @@ body {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+.chat-message {
+  overflow: hidden;
+}
 .chat-message pre {
   background: oklch(0.97 0 0);
   padding: 0.5rem;
@@ -60,6 +63,7 @@ body {
   font-size: 0.75rem;
   overflow-x: auto;
   margin: 0.25rem 0;
+  max-width: 100%;
 }
 .chat-message code {
   background: oklch(0.97 0 0);
