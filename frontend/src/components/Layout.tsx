@@ -2,7 +2,8 @@ import { Outlet, Link, useLocation } from 'react-router-dom'
 import { Button } from './ui/button'
 
 const navLinks = [
-  { to: '/', label: 'Dashboard' },
+  { to: '/', label: 'Gantt' },
+  { to: '/kanban', label: 'Kanban' },
 ]
 
 export default function Layout() {
@@ -14,7 +15,7 @@ export default function Layout() {
         <div className="container flex h-14 items-center">
           <div className="flex items-center gap-6">
             <Link to="/" className="font-semibold text-lg tracking-tight">
-              Ticket Planner
+              Project Planner
             </Link>
             <nav className="flex items-center gap-1">
               {navLinks.map((link) => (
