@@ -14,9 +14,13 @@ import { useChatMessages, useSendMessage } from '../hooks/useChat'
 import type { Project } from '../types'
 import PageHeader from './PageHeader'
 import EmptyState from './EmptyState'
-import { ClipboardList, MessageSquare, CheckCircle, XCircle, ChevronDown, ChevronRight } from 'lucide-react'
+import { ClipboardList, MessageSquare, CheckCircle, XCircle, ChevronDown, ChevronRight, Pencil } from 'lucide-react'
 
 const COLUMNS = ['todo', 'working', 'review', 'completed'] as const
+
+function wasModified(t: { created_at: string; updated_at: string }): boolean {
+  return t.created_at !== t.updated_at
+}
 
 const columnLabels: Record<string, string> = {
   todo: 'To Do',
@@ -149,6 +153,12 @@ export default function KanbanBoard() {
                           )}
                         </span>
                         <span className="font-medium text-sm flex-1 leading-snug">{t.subject}</span>
+                        {wasModified(t) && (
+                          <span className="flex items-center gap-0.5 text-[10px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0">
+                            <Pencil className="h-3 w-3" />
+                            changed
+                          </span>
+                        )}
                         <span className="text-xs text-muted-foreground shrink-0">Est.</span>
                         <span className="font-semibold text-sm tabular-nums shrink-0 w-10 text-right">{t.estimated_days}d</span>
                       </button>
@@ -244,20 +254,27 @@ export default function KanbanBoard() {
 }
 
 function InlineReview({ projectId, onDone }: { projectId: number; onDone: () => void }) {
+  const queryClient = useQueryClient()
   const { data: messages } = useChatMessages(projectId)
   const sendMessage = useSendMessage(projectId)
   const resumeMutation = useResumeProject(projectId)
   const [input, setInput] = useState('')
+
+  const refetchTasks = () => {
+    queryClient.invalidateQueries({ queryKey: ['tasks', 'project', projectId] })
+    queryClient.invalidateQueries({ queryKey: ['projects'] })
+  }
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault()
     if (!input.trim()) return
     const msg = input
     setInput('')
-    // Save the message, then resume the graph so the agent responds
     sendMessage.mutate(msg, {
       onSuccess: () => {
-        resumeMutation.mutate({ action: 'chat', message: msg })
+        resumeMutation.mutate({ action: 'chat', message: msg }, {
+          onSuccess: refetchTasks,
+        })
       },
     })
   }
